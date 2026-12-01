@@ -1,14 +1,10 @@
-
 <template>
   <main class="container page-section admin-page">
-
     <!-- ENCABEZADO -->
     <div class="admin-heading">
       <div class="eyebrow">PANEL DE CONTROL</div>
       <h1 class="page-title">Administración<span>.</span></h1>
-      <p class="page-intro">
-        Gestioná los productos de La Masa.
-      </p>
+      <p class="page-intro">Gestioná los productos de La Masa.</p>
     </div>
 
     <!-- FORMULARIO PRODUCTOS -->
@@ -16,9 +12,9 @@
       <div class="admin-section-heading">
         <div>
           <span class="admin-label">
-            {{ editando ? 'MODIFICACIÓN' : 'NUEVO PRODUCTO' }}
+            {{ editando ? "MODIFICACIÓN" : "NUEVO PRODUCTO" }}
           </span>
-          <h2>{{ editando ? 'Editar producto' : 'Agregar producto' }}</h2>
+          <h2>{{ editando ? "Editar producto" : "Agregar producto" }}</h2>
         </div>
 
         <span class="admin-pizza-icon">🍕</span>
@@ -80,10 +76,10 @@
           <button class="button" type="submit" :disabled="guardando">
             {{
               guardando
-                ? 'Guardando...'
+                ? "Guardando..."
                 : editando
-                  ? 'Guardar cambios'
-                  : 'Agregar producto'
+                  ? "Guardar cambios"
+                  : "Agregar producto"
             }}
           </button>
 
@@ -98,19 +94,11 @@
           </button>
         </div>
 
-        <p
-          v-if="mensaje"
-          class="admin-message admin-success"
-          role="status"
-        >
+        <p v-if="mensaje" class="admin-message admin-success" role="status">
           {{ mensaje }}
         </p>
 
-        <p
-          v-if="error"
-          class="admin-message admin-error"
-          role="alert"
-        >
+        <p v-if="error" class="admin-message admin-error" role="alert">
           {{ error }}
         </p>
       </form>
@@ -143,14 +131,14 @@
             />
 
             <span v-else>
-              {{ productoExistente.emoji || '🍕' }}
+              {{ productoExistente.emoji || "🍕" }}
             </span>
           </div>
 
           <div class="admin-product-info">
             <span class="admin-product-category">
-              {{ productoExistente.categoria || 'Pizza' }}
-              · {{ productoExistente.activo ? 'Activo' : 'Inactivo' }}
+              {{ productoExistente.categoria || "Pizza" }}
+              · {{ productoExistente.activo ? "Activo" : "Inactivo" }}
             </span>
 
             <h3>{{ productoExistente.nombre }}</h3>
@@ -169,124 +157,149 @@
               >
                 Editar
               </button>
-
+              <button
+                class="admin-button-delete"
+                type="button"
+                @click="eliminarProducto(productoExistente)"
+                :disabled="guardando"
+              >
+                Borrar
+              </button>
               <button
                 class="admin-button-delete"
                 type="button"
                 @click="cambiarEstado(productoExistente)"
                 :disabled="guardando"
               >
-                {{ productoExistente.activo ? 'Desactivar' : 'Activar' }}
+                {{ productoExistente.activo ? "Desactivar" : "Activar" }}
               </button>
             </div>
           </div>
         </article>
       </div>
 
-      <p v-else class="admin-empty">
-        Todavía no hay productos cargados.
-      </p>
+      <p v-else class="admin-empty">Todavía no hay productos cargados.</p>
     </section>
-
   </main>
 </template>
 
 <script setup>
-
-import { ref } from 'vue'
-import { useProductos } from '../composables/useProductos'
+import { ref } from "vue";
+import { useProductos } from "../composables/useProductos";
 
 const {
   productos,
   agregarProducto,
+  eliminarProducto: borrarProducto,
   actualizarProducto,
-  cambiarEstadoProducto
-} = useProductos()
+  cambiarEstadoProducto,
+} = useProductos();
 
-const guardando = ref(false)
-const editando = ref(false)
-const mensaje = ref('')
-const error = ref('')
-const idProductoEditando = ref(null)
+const guardando = ref(false);
+const editando = ref(false);
+const mensaje = ref("");
+const error = ref("");
+const idProductoEditando = ref(null);
 
 const producto = ref({
-  nombre: '',
-  descripcion: '',
+  nombre: "",
+  descripcion: "",
   precio: 0,
-  categoria: '',
-  imagen: '',
-  emoji: '🍕',
+  categoria: "",
+  imagen: "",
+  emoji: "🍕",
   destacado: false,
-  activo: true
-})
+  activo: true,
+});
 
 function limpiarFormulario() {
   producto.value = {
-    nombre: '',
-    descripcion: '',
+    nombre: "",
+    descripcion: "",
     precio: 0,
-    categoria: '',
-    imagen: '',
-    emoji: '🍕',
+    categoria: "",
+    imagen: "",
+    emoji: "🍕",
     destacado: false,
-    activo: true
-  }
+    activo: true,
+  };
 
-  editando.value = false
-  idProductoEditando.value = null
+  editando.value = false;
+  idProductoEditando.value = null;
 }
 
 function editarProducto(productoSeleccionado) {
-  producto.value = { ...productoSeleccionado }
-  idProductoEditando.value = productoSeleccionado.id
-  editando.value = true
-  mensaje.value = ''
-  error.value = ''
+  producto.value = { ...productoSeleccionado };
+  idProductoEditando.value = productoSeleccionado.id;
+  editando.value = true;
+  mensaje.value = "";
+  error.value = "";
 }
 
 function cancelarEdicion() {
-  limpiarFormulario()
-  mensaje.value = ''
-  error.value = ''
+  limpiarFormulario();
+  mensaje.value = "";
+  error.value = "";
 }
 
 async function crearProducto() {
-  guardando.value = true
-  mensaje.value = ''
-  error.value = ''
+  guardando.value = true;
+  mensaje.value = "";
+  error.value = "";
 
   try {
     if (editando.value) {
-      await actualizarProducto(
-        idProductoEditando.value,
-        producto.value
-      )
+      await actualizarProducto(idProductoEditando.value, producto.value);
 
-      mensaje.value = 'Producto actualizado correctamente.'
+      mensaje.value = "Producto actualizado correctamente.";
     } else {
-      await agregarProducto(producto.value)
+      await agregarProducto(producto.value);
 
-      mensaje.value = 'Producto agregado correctamente.'
+      mensaje.value = "Producto agregado correctamente.";
     }
 
-    limpiarFormulario()
+    limpiarFormulario();
   } catch (e) {
     error.value = editando.value
-      ? 'No se pudo actualizar el producto.'
-      : 'No se pudo guardar el producto.'
+      ? "No se pudo actualizar el producto."
+      : "No se pudo guardar el producto.";
 
-    console.error(e)
+    console.error(e);
   } finally {
-    guardando.value = false
+    guardando.value = false;
   }
 }
 
 async function cambiarEstado(productoSeleccionado) {
-  const nuevoEstado = !productoSeleccionado.activo
-  const accion = nuevoEstado ? 'activar' : 'desactivar'
+  const nuevoEstado = !productoSeleccionado.activo;
+  const accion = nuevoEstado ? "activar" : "desactivar";
 
   const confirmar = window.confirm(
-    `¿Seguro que querés ${accion} ${productoSeleccionado.nombre}?`
+    `¿Seguro que querés ${accion} ${productoSeleccionado.nombre}?`,
+  );
+
+  if (!confirmar) return;
+
+  guardando.value = true;
+  mensaje.value = "";
+  error.value = "";
+
+  try {
+    await cambiarEstadoProducto(productoSeleccionado.id, nuevoEstado);
+
+    mensaje.value = nuevoEstado
+      ? "Producto activado correctamente."
+      : "Producto desactivado correctamente.";
+  } catch (e) {
+    error.value = "No se pudo cambiar el estado del producto.";
+    console.error(e);
+  } finally {
+    guardando.value = false;
+  }
+}
+async function eliminarProducto(productoSeleccionado) {
+  const confirmar = window.confirm(
+    `¿Seguro que querés eliminar ${productoSeleccionado.nombre}?`
   )
 
   if (!confirmar) return
@@ -296,13 +309,11 @@ async function cambiarEstado(productoSeleccionado) {
   error.value = ''
 
   try {
-    await cambiarEstadoProducto(productoSeleccionado.id, nuevoEstado)
+    await borrarProducto(productoSeleccionado.id)
 
-    mensaje.value = nuevoEstado
-      ? 'Producto activado correctamente.'
-      : 'Producto desactivado correctamente.'
+    mensaje.value = 'Producto eliminado correctamente.'
   } catch (e) {
-    error.value = 'No se pudo cambiar el estado del producto.'
+    error.value = 'No se pudo eliminar el producto.'
     console.error(e)
   } finally {
     guardando.value = false

@@ -58,15 +58,15 @@ const routes = [
     meta: { requiereAutenticacion: true },
   },
   {
-    path: "/:pathMatch(.*)*",
-    redirect: "/",
-  },
-  {
   path: "/admin/dashboard",
   name: "admin-dashboard",
   component: AdminDashboardView,
   meta: { requiereAdmin: true },
-},
+},,
+  {
+    path: "/:pathMatch(.*)*",
+    redirect: "/",
+  }
 ];
 
 const router = createRouter({

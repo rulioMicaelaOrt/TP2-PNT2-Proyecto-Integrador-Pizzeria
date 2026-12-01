@@ -1,7 +1,8 @@
-
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { obtenerEstadisticasDashboard } from "../services/estadisticasService";
+import { generarResumenIA } from "../services/resumenIAService";
+import { marked } from "marked";
 
 import { Bar, Doughnut } from "vue-chartjs";
 
@@ -29,6 +30,9 @@ ChartJS.register(
 // Estado de la vista
 const cargando = ref(true);
 const error = ref(null);
+const generandoResumen = ref(false);
+const resumenIA = ref("");
+const errorResumenIA = ref(null);
 
 const estadisticas = ref({
   totalPedidos: 0,
@@ -141,7 +145,32 @@ const opcionesProductos = {
     },
   },
 };
+async function solicitarResumenIA() {
+  try {
+    generandoResumen.value = true;
+    errorResumenIA.value = null;
+    resumenIA.value = "";
 
+    resumenIA.value = await generarResumenIA({
+      totalPedidos: estadisticas.value.totalPedidos,
+      ventasTotales: estadisticas.value.ventasTotales,
+      totalClientes: estadisticas.value.totalClientes,
+      productosActivos: estadisticas.value.productosActivos,
+      ventasPorMes: estadisticas.value.ventasPorMes,
+      productosMasVendidos: estadisticas.value.productosMasVendidos,
+    });
+  } catch (err) {
+    console.error("Error al generar el resumen:", err);
+    errorResumenIA.value =
+      "No se pudo generar el análisis. Intentá nuevamente.";
+  } finally {
+    generandoResumen.value = false;
+  }
+}
+
+const resumenFormateado = computed(() => {
+  return marked.parse(resumenIA.value || "");
+});
 // Cargar datos cuando se monta la vista
 onMounted(() => {
   cargarEstadisticas();
@@ -157,9 +186,30 @@ onMounted(() => {
 
       <p>Resumen general del funcionamiento de la pizzería.</p>
 
-      <button type="button" @click="cargarEstadisticas" :disabled="cargando">
-        Actualizar estadísticas
+      <button
+        type="button"
+        @click="solicitarResumenIA"
+        :disabled="generandoResumen || cargando"
+      >
+        {{
+          generandoResumen ? "Generando análisis..." : "Generar análisis con IA"
+        }}
       </button>
+      <!-- ANÁLISIS GENERADO CON IA -->
+
+<section v-if="generandoResumen || resumenIA || errorResumenIA">
+  <h2>Análisis inteligente del negocio</h2>
+
+  <p v-if="generandoResumen">
+    Generando análisis con IA. Esto puede tardar unos segundos...
+  </p>
+
+  <p v-if="errorResumenIA">
+    {{ errorResumenIA }}
+  </p>
+
+  <div  v-if="resumenIA"  class="resumen-ia"  v-html="resumenFormateado"></div>
+</section>
     </header>
 
     <!-- ESTADOS DE CARGA Y ERROR -->
@@ -204,7 +254,7 @@ onMounted(() => {
 
         <p>Evolución mensual de las ventas.</p>
 
-        <div style="height: 300px; position: relative;">
+        <div style="height: 300px; position: relative">
           <Bar
             v-if="estadisticas.ventasPorMes.length"
             :data="datosVentas"
@@ -224,7 +274,7 @@ onMounted(() => {
 
         <p>Cantidad de unidades vendidas por producto.</p>
 
-        <div style="height: 300px; position: relative;">
+        <div style="height: 300px; position: relative">
           <Doughnut
             v-if="estadisticas.productosMasVendidos.length"
             :data="datosProductos"

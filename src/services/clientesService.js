@@ -128,3 +128,24 @@ export async function cambiarEmailCliente(id, email) {
 
   return data
 }
+
+
+// Cambiar el rol de un cliente
+export async function cambiarRolCliente(id, esAdministrador) {
+  const { data, error } = await supabase.functions.invoke(
+    'administrar-clientes',
+    {
+      body: {
+        accion: 'cambiarRol',
+        clienteId: id,
+        esAdministrador
+      }
+    }
+  )
+
+  if (error) throw error
+  if (data?.error) throw new Error(data.error)
+
+  return data
+}
+

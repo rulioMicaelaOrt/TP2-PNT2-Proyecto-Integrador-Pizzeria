@@ -1,4 +1,3 @@
-
 <template>
   <main class="admin-clientes">
     <h1>Administrar clientes</h1>
@@ -32,20 +31,15 @@
           <td>{{ cliente.direccion }}</td>
 
           <td>
-            <button @click="editarCliente(cliente)">
-              Editar
-            </button>
-
-            <button @click="eliminar(cliente)">
+            <button @click="editarCliente(cliente)">Editar</button>
+            <button v-if="cliente.id !== usuario?.id" @click="eliminar(cliente)">
               Eliminar
             </button>
           </td>
         </tr>
 
         <tr v-if="clientes.length === 0">
-          <td colspan="5">
-            No hay clientes registrados.
-          </td>
+          <td colspan="5">No hay clientes registrados.</td>
         </tr>
       </tbody>
     </table>
@@ -62,11 +56,7 @@
 
         <label>
           Email
-          <input
-            v-model="formulario.email"
-            type="email"
-            required
-          />
+          <input v-model="formulario.email" type="email" required />
         </label>
 
         <label>
@@ -78,23 +68,35 @@
           Dirección
           <input v-model="formulario.direccion" />
         </label>
-
+        <label>
+          <input
+            type="checkbox"
+            v-model="formulario.esAdministrador"
+            :disabled="usuario?.id === idClienteEditar"
+          />
+          Administrador
+        </label>
         <button type="submit" :disabled="guardando">
-          {{ guardando ? 'Guardando...' : 'Guardar cambios' }}
+          {{ guardando ? "Guardando..." : "Guardar cambios" }}
         </button>
 
-        <button type="button" @click="cancelarFormulario">
-          Cancelar
-        </button>
+        <button type="button" @click="cancelarFormulario">Cancelar</button>
       </form>
     </section>
   </main>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
-import { useClientes } from '../composables/useClientes'
-import { cambiarEmailCliente } from '../services/clientesService'
+import { onMounted, reactive, ref } from "vue";
+import { useClientes } from "../composables/useClientes";
+import {
+  cambiarEmailCliente,
+  cambiarRolCliente,
+} from "../services/clientesService";
+import { esAdministrador } from "../services/administradoresService";
+import { useAuth } from "../composables/useAuth";
+
+const { usuario } = useAuth();
 
 const {
   clientes,
@@ -102,107 +104,140 @@ const {
   error,
   cargarClientes,
   modificarCliente,
-  quitarCliente
-} = useClientes()
+  quitarCliente,
+} = useClientes();
 
-const mensaje = ref('')
-const mostrarFormulario = ref(false)
-const guardando = ref(false)
-const idClienteEditar = ref(null)
-const emailOriginal = ref('')
+const mensaje = ref("");
+const mostrarFormulario = ref(false);
+const guardando = ref(false);
+const idClienteEditar = ref(null);
+const emailOriginal = ref("");
+const rolOriginal = ref(false);
 
 const formulario = reactive({
-  nombre: '',
-  email: '',
-  telefono: '',
-  direccion: ''
-})
+  nombre: "",
+  email: "",
+  telefono: "",
+  direccion: "",
+  esAdministrador: false,
+});
 
-function editarCliente(cliente) {
-  idClienteEditar.value = cliente.id
+async function editarCliente(cliente) {
+  try {
+    idClienteEditar.value = cliente.id;
 
-  formulario.nombre = cliente.nombre
-  formulario.email = cliente.email
-  formulario.telefono = cliente.telefono || ''
-  formulario.direccion = cliente.direccion || ''
+    formulario.nombre = cliente.nombre;
+    formulario.email = cliente.email;
+    formulario.telefono = cliente.telefono || "";
+    formulario.direccion = cliente.direccion || "";
 
-  emailOriginal.value = cliente.email
+    emailOriginal.value = cliente.email;
 
-  mostrarFormulario.value = true
-  mensaje.value = ''
-  error.value = null
+    formulario.esAdministrador = await esAdministrador(cliente.id);
+    rolOriginal.value = formulario.esAdministrador;
+
+    mostrarFormulario.value = true;
+    mensaje.value = "";
+    error.value = null;
+  } catch (e) {
+    console.error(e);
+
+    idClienteEditar.value = null;
+    mostrarFormulario.value = false;
+
+    error.value = "No se pudo consultar el rol del cliente.";
+  }
 }
 
 function cancelarFormulario() {
-  mostrarFormulario.value = false
-  idClienteEditar.value = null
+  mostrarFormulario.value = false;
+  idClienteEditar.value = null;
 }
 
 async function guardarCliente() {
-  guardando.value = true
-  error.value = null
-  mensaje.value = ''
+  guardando.value = true;
+  error.value = null;
+  mensaje.value = "";
 
   try {
-    const id = idClienteEditar.value
+    const id = idClienteEditar.value;
 
     // 1. Actualizamos el email si cambió.
-    if (formulario.email.trim().toLowerCase() !== emailOriginal.value.trim().toLowerCase()) {
-      await cambiarEmailCliente(id, formulario.email)
+    if (
+      formulario.email.trim().toLowerCase() !==
+      emailOriginal.value.trim().toLowerCase()
+    ) {
+      await cambiarEmailCliente(id, formulario.email);
+
+      emailOriginal.value = formulario.email;
     }
 
     // 2. Actualizamos los demás datos del perfil.
     const datos = {
       nombre: formulario.nombre,
       telefono: formulario.telefono,
-      direccion: formulario.direccion
-    }
+      direccion: formulario.direccion,
+    };
 
-    await modificarCliente(id, datos)
+    await modificarCliente(id, datos);
+
+    if (formulario.esAdministrador !== rolOriginal.value) {
+      try {
+        await cambiarRolCliente(id, formulario.esAdministrador);
+      } catch (e) {
+        await cargarClientes();
+
+        error.value =
+          "Los datos personales se actualizaron, pero no se pudo modificar el rol: " +
+          e.message;
+
+        return;
+      }
+    }
 
     // 3. Refrescamos la lista para mostrar el email actualizado.
-    await cargarClientes()
+    await cargarClientes();
 
-    mensaje.value = 'Cliente actualizado correctamente.'
-    mostrarFormulario.value = false
-    idClienteEditar.value = null
-  }   catch (e) {
-    console.error(e)
+    mensaje.value = "Cliente actualizado correctamente.";
+    rolOriginal.value = formulario.esAdministrador;
+    mostrarFormulario.value = false;
+    idClienteEditar.value = null;
+  } catch (e) {
+    console.error(e);
 
     if (e.context) {
-      const respuesta = await e.context.json()
-      console.log('Respuesta de Edge Function:', respuesta)
+      const respuesta = await e.context.json();
+      console.log("Respuesta de Edge Function:", respuesta);
 
-      error.value = respuesta.error || 'Error al actualizar cliente.'
+      error.value = respuesta.error || "Error al actualizar cliente.";
     } else {
-      error.value = e.message || 'No se pudo actualizar el cliente.'
+      error.value = e.message || "No se pudo actualizar el cliente.";
     }
-
   } finally {
-    guardando.value = false
+    guardando.value = false;
   }
 }
 
 async function eliminar(cliente) {
   const confirmar = window.confirm(
-    `¿Seguro que querés eliminar a ${cliente.nombre}? Se eliminará también su cuenta de acceso.`
-  )
+    `¿Seguro que querés eliminar a ${cliente.nombre}? Se eliminará también su cuenta de acceso.`,
+  );
 
-  if (!confirmar) return
+  if (!confirmar) return;
 
-  error.value = null
-  mensaje.value = ''
+  error.value = null;
+  mensaje.value = "";
 
   try {
-    await quitarCliente(cliente.id)
-    mensaje.value = 'Cliente y cuenta eliminados correctamente.'
+    await quitarCliente(cliente.id);
+    mensaje.value = "Cliente y cuenta eliminados correctamente.";
   } catch (e) {
-    console.error(e)
-    error.value = e.message || 'No se pudo eliminar el cliente.'
+    console.error(e);
+    error.value = e.message || "No se pudo eliminar el cliente.";
   }
 }
 
 onMounted(() => {
-  cargarClientes()
-})
+  cargarClientes();
+});
 </script>

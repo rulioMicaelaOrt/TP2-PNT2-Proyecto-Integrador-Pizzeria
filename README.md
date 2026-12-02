@@ -2,7 +2,8 @@
 
 Aplicación web desarrollada como proyecto integrador de **Programación en Nuevas Tecnologías 2 (PNT2)**.
 
-La Masa es una plataforma de una pizzería que permite a los clientes consultar productos, gestionar su carrito de compras, confirmar pedidos, registrarse, iniciar sesión, administrar su perfil y consultar su historial de compras. Además, incorpora un panel administrativo para gestionar productos (incluyendo activación y desactivación mediante borrado lógico) y clientes.
+La Masa es una plataforma de una pizzería que permite a los clientes consultar productos, gestionar su carrito de compras, confirmar pedidos, registrarse, iniciar sesión, administrar su perfil y consultar su historial de compras. 
+Además, incorpora un panel administrativo para gestionar productos y clientes, junto con un Dashboard que permite visualizar estadísticas del negocio mediante gráficos y generar análisis automáticos utilizando inteligencia artificial (Google Gemini).
 
 El proyecto utiliza Vue 3, Vue Router, Pinia y Supabase. También incorpora funcionalidades de Progressive Web App (PWA) y automatización de integración y despliegue continuo mediante GitHub Actions y Render.
 
@@ -47,7 +48,7 @@ La aplicación utiliza Supabase como Backend as a Service (BaaS), proporcionando
 - Implementar autenticación y roles de usuario.
 - Permitir la confirmación de compras y el registro de pedidos.
 - Ofrecer al cliente la consulta de su historial de pedidos realizados.
-- Realizar operaciones de alta, modificación y borrado lógico (activar/desactivar) de productos.
+- Realizar operaciones de alta, modificación, borrado lógico (activar/desactivar) y eliminación de productos.
 - Gestionar la administración de clientes registrados.
 - Integrar una base de datos mediante Supabase.
 - Implementar una Progressive Web App (PWA).
@@ -75,7 +76,9 @@ La aplicación utiliza Supabase como Backend as a Service (BaaS), proporcionando
 | GitHub | Repositorio y colaboración |
 | GitHub Actions | Automatización CI/CD |
 | Render | Hosting y despliegue |
-
+| Chart.js | Visualización de estadísticas mediante gráficos |
+| Google Gemini | Generación de análisis del Dashboard mediante IA |
+| Marked | Interpretación y renderizado del contenido Markdown generado por Gemini |
 ---
 
 ## ✨ Funcionalidades
@@ -110,15 +113,18 @@ El estado del carrito se administra mediante Pinia, permitiendo compartir la inf
 
 La autenticación se realiza mediante Supabase Auth.
 
-### 📦 Administración de productos y borrado lógico
+### 📦 Administración de productos
 
-El administrador puede gestionar el catálogo de productos mediante operaciones de:
+El administrador puede gestionar el catálogo de productos mediante las siguientes operaciones:
 
 - Alta de nuevos productos.
 - Modificación de productos existentes.
-- Borrado lógico: activación y desactivación de productos sin eliminarlos físicamente de la base de datos.
+- Activación y desactivación de productos (borrado lógico).
+- Eliminación física de productos.
 
-Los productos desactivados dejan de mostrarse en el catálogo público pero permanecen almacenados en Supabase.
+**Borrado lógico:** permite desactivar un producto sin eliminarlo de la base de datos. Los productos desactivados dejan de mostrarse en el catálogo público, pero permanecen almacenados en Supabase y pueden volver a activarse.
+
+**Eliminación física:** elimina definitivamente el registro del producto de la base de datos.
 
 ### 👥 Administración de clientes
 
@@ -130,6 +136,24 @@ El panel administrativo permite:
 - Eliminar clientes registrados.
 
 Las operaciones que afectan a los usuarios de autenticación se realizan mediante una Supabase Edge Function.
+
+### 📊 Dashboard administrativo e inteligencia artificial
+
+La aplicación incorpora un Dashboard exclusivo para administradores que permite consultar información estadística del negocio y obtener un análisis mediante inteligencia artificial.
+
+**Estadísticas y gráficos:**
+
+- Visualización de indicadores del negocio.
+- Representación de estadísticas mediante gráficos utilizando Chart.js.
+- Consulta de información relevante para el seguimiento de la actividad de la pizzería.
+
+**Análisis mediante inteligencia artificial:**
+
+- Generación de un informe automático a partir de las estadísticas del Dashboard.
+- Integración con Google Gemini para interpretar los datos y producir un análisis en lenguaje natural.
+- Presentación del resultado en formato Markdown, procesado mediante Marked para su visualización en la interfaz.
+
+La comunicación con Gemini se realiza mediante una Supabase Edge Function denominada `resumen-dashboard`, que valida la sesión del usuario y comprueba que tenga permisos de administrador antes de procesar la solicitud.
 
 ### 👤 Perfil de usuario e historial de pedidos
 
@@ -204,12 +228,15 @@ Los composables permiten reutilizar lógica de Vue entre diferentes componentes.
 La carpeta `services` centraliza las operaciones relacionadas con la comunicación con Supabase.
 
 | Archivo | Responsabilidad |
-|---|---|
+|---------|-----------------|
 | `supabase.js` | Configuración del cliente de Supabase. |
 | `authService.js` | Operaciones de autenticación. |
-| `productosService.js` | Operaciones relacionadas con productos y borrado lógico. |
+| `administradoresService.js` | Verifica si un usuario pertenece al rol de administrador mediante la tabla `administradores`. |
 | `clientesService.js` | Operaciones relacionadas con clientes. |
+| `estadisticasService.js` | Obtiene y procesa las estadísticas del Dashboard: pedidos, ventas totales, clientes registrados, productos activos, ventas mensuales, productos más vendidos y pedidos recientes. |
 | `pedidosService.js` | Creación de pedidos y obtención del historial por cliente. |
+| `productosService.js` | Operaciones relacionadas con productos y borrado lógico. |
+| `resumenIAService.js` | Comunicación con la Edge Function `resumen-dashboard` para solicitar el análisis de estadísticas mediante Gemini. |
 
 ### Store
 
@@ -221,6 +248,7 @@ Pinia permite administrar el estado compartido del carrito.
 - `cantidadTotal`: cantidad total de unidades.
 - `total`: importe total del carrito.
 - Acciones para agregar, aumentar, disminuir, eliminar y vaciar productos.
+Pinia se inicializa en `main.js` mediante `createPinia()` y se registra en la aplicación Vue con `app.use()`, permitiendo que los componentes accedan al estado compartido de las stores.
 
 ### Router
 
@@ -230,7 +258,6 @@ Vue Router permite navegar entre las diferentes vistas de la aplicación y prote
 
 ## 📁 Estructura del proyecto
 
-```text
 pizzeria-inicial/
 │
 ├── .github/
@@ -244,7 +271,11 @@ pizzeria-inicial/
 │
 ├── src/
 │   ├── assets/
-│   │   └── main.css
+│   │   ├── admin.css
+│   │   ├── carrito.css
+│   │   ├── dashboard.css
+│   │   ├── main.css
+│   │   └── usuario.css
 │   │
 │   ├── components/
 │   │   ├── AppFooter.vue
@@ -262,11 +293,13 @@ pizzeria-inicial/
 │   │   └── index.js
 │   │
 │   ├── services/
-│   │   ├── api.js
+│   │   ├── administradoresService.js
 │   │   ├── authService.js
 │   │   ├── clientesService.js
+│   │   ├── estadisticasService.js
 │   │   ├── pedidosService.js
 │   │   ├── productosService.js
+│   │   ├── resumenIAService.js
 │   │   └── supabase.js
 │   │
 │   ├── stores/
@@ -274,6 +307,7 @@ pizzeria-inicial/
 │   │
 │   ├── views/
 │   │   ├── AdminClientesView.vue
+│   │   ├── AdminDashboardView.vue
 │   │   ├── AdminView.vue
 │   │   ├── CarritoView.vue
 │   │   ├── HomeView.vue
@@ -293,7 +327,7 @@ pizzeria-inicial/
 ├── package-lock.json
 ├── README.md
 └── vite.config.js
-```
+
 
 ---
 
@@ -404,6 +438,17 @@ Registra las compras confirmadas por los clientes:
 - Importe total del pedido (`total`).
 - Detalle de los productos comprados (`items` en formato JSON).
 
+### Tabla `administradores`
+
+Almacena los usuarios que tienen permisos de administrador dentro de la aplicación.
+
+Sus columnas son:
+
+- `id`: identificador del registro.
+- `usuario_id`: identificador UUID del usuario correspondiente en Supabase Auth.
+
+Esta tabla permite identificar qué usuarios tienen el rol de administrador. El servicio `administradoresService.js` consulta esta tabla para verificar los permisos del usuario.
+
 ### Row Level Security (RLS)
 
 Se implementan políticas de seguridad para controlar el acceso a los datos.
@@ -428,22 +473,57 @@ Entre sus responsabilidades se encuentran:
 
 Las operaciones privilegiadas se realizan del lado servidor.
 
-**Importante:** las claves privilegiadas de Supabase nunca deben incluirse en el frontend ni subirse al repositorio.
+### Edge Function `resumen-dashboard`
 
+La aplicación utiliza una Supabase Edge Function para generar análisis de las estadísticas del Dashboard mediante Google Gemini.
+
+Sus responsabilidades son:
+
+- Recibir las estadísticas enviadas desde el frontend.
+- Validar el token de autenticación del usuario.
+- Verificar que el usuario tenga el rol de administrador mediante la función RPC `es_administrador()`.
+- Comunicarse con la API de Google Gemini.
+- Devolver el análisis generado para mostrarlo en el Dashboard.
+
+La clave de acceso a Gemini se configura como un secret de Supabase:
+
+`GEMINI_API_KEY`
+
+Esta clave se utiliza exclusivamente del lado servidor y nunca debe exponerse en el frontend ni subirse al repositorio.
 ---
 
-## 🔐 Variables de entorno
+## 🔐 Variables de entorno y secrets
 
-El archivo `.env.example` permite conocer las variables necesarias para configurar el proyecto.
+El proyecto utiliza variables de entorno para configurar la conexión con los servicios externos y proteger las credenciales.
+
+### Variables del frontend
+
+Crear un archivo `.env` en la raíz del proyecto con las siguientes variables:
 
 ```env
-VITE_SUPABASE_URL=
-VITE_SUPABASE_PUBLISHABLE_KEY=
+VITE_SUPABASE_URL=tu_url_de_supabase
+VITE_SUPABASE_PUBLISHABLE_KEY=tu_clave_publishable
 ```
 
-Las variables reales se configuran en `.env` localmente y en Render para producción.
+Estas variables permiten que la aplicación frontend se conecte con Supabase.
 
-El archivo `.env` debe permanecer fuera del repositorio.
+Para producción, deben configurarse también en las variables de entorno de Render.
+
+### Secrets de Supabase
+
+La Edge Function `resumen-dashboard` utiliza el siguiente secret:
+
+- `GEMINI_API_KEY`: clave de acceso a la API de Google Gemini.
+
+Este secret se configura en Supabase y se utiliza exclusivamente del lado servidor.
+
+### Secrets de GitHub Actions
+
+Para automatizar el despliegue mediante GitHub Actions se utiliza:
+
+- `RENDER_DEPLOY_HOOK`: URL del Deploy Hook de Render, utilizada por el workflow de CD.
+
+Este valor debe configurarse en los secrets del repositorio de GitHub.
 
 ---
 

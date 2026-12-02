@@ -166,23 +166,19 @@ async function guardarCliente() {
     mensaje.value = 'Cliente actualizado correctamente.'
     mostrarFormulario.value = false
     idClienteEditar.value = null
-  // } catch (e) {
-  //   console.error(e)
-  //   error.value = e.message || 'No se pudo actualizar el cliente.'
-  // }
-  } catch (e) {
-  console.error('Error al guardar cliente:', e)
+  }   catch (e) {
+    console.error(e)
 
-  if (e.context) {
-    const respuesta = await e.context.json()
-    console.log('Respuesta de Edge Function:', respuesta)
+    if (e.context) {
+      const respuesta = await e.context.json()
+      console.log('Respuesta de Edge Function:', respuesta)
 
-    error.value = respuesta.error || 'Error al actualizar cliente.'
-  } else {
-    error.value = e.message || 'No se pudo actualizar el cliente.'
-  }
-}
-   finally {
+      error.value = respuesta.error || 'Error al actualizar cliente.'
+    } else {
+      error.value = e.message || 'No se pudo actualizar el cliente.'
+    }
+
+  } finally {
     guardando.value = false
   }
 }

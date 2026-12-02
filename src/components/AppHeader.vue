@@ -1,30 +1,43 @@
-
 <script setup>
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { useCarrito } from '../composables/useCarrito'
-import { useAuth } from '../composables/useAuth'
+import { ref, watch } from "vue";
+import { useRouter } from "vue-router";
+import { useCarrito } from "../composables/useCarrito";
+import { useAuth } from "../composables/useAuth";
+import { esAdministrador as consultarAdministrador } from "../services/administradoresService";
 
-const { cantidadTotal } = useCarrito()
-const { usuario, cerrarSesionLocal } = useAuth()
-const router = useRouter()
+const { cantidadTotal } = useCarrito();
+const { usuario, cerrarSesionLocal } = useAuth();
+const router = useRouter();
 
-const administradores = [
-  '7aede11e-5426-42a6-a69e-d9a17d1c482b',
-  '17c44491-090e-4dfa-9502-f664bdcec56d'
-]
+const esAdministrador = ref(false);
 
-const esAdministrador = computed(() =>
-  administradores.includes(usuario.value?.id)
-)
+watch(
+  usuario,
+  async (nuevoUsuario) => {
+    esAdministrador.value = false;
+
+    console.log("Usuario recibido:", nuevoUsuario?.id);
+
+    if (nuevoUsuario) {
+      try {
+        esAdministrador.value = await consultarAdministrador(nuevoUsuario.id);
+
+        console.log("¿Es administrador?:", esAdministrador.value);
+      } catch (error) {
+        console.error("Error completo:", error);
+      }
+    }
+  },
+  { immediate: true },
+);
 
 async function cerrarSesion() {
   try {
-    await cerrarSesionLocal()
-    await router.push('/login')
+    await cerrarSesionLocal();
+    await router.push("/login");
   } catch (error) {
-    console.error(error)
-    alert('No se pudo cerrar la sesión.')
+    console.error(error);
+    alert("No se pudo cerrar la sesión.");
   }
 }
 </script>
@@ -52,17 +65,11 @@ async function cerrarSesion() {
             {{ cantidadTotal }}
           </span>
         </RouterLink>
-        <RouterLink v-if="usuario" to="/mi-perfil">
-          Mi perfil
-        </RouterLink>
+        <RouterLink v-if="usuario" to="/mi-perfil"> Mi perfil </RouterLink>
         <template v-if="esAdministrador">
-          <RouterLink to="/admin">
-            Admin. productos
-          </RouterLink>
-
-          <RouterLink to="/admin/clientes">
-            Admin. clientes
-          </RouterLink>
+          <RouterLink to="/admin/dashboard"> Dashboard </RouterLink>
+          <RouterLink to="/admin"> Admin. productos </RouterLink>
+          <RouterLink to="/admin/clientes"> Admin. clientes </RouterLink>
         </template>
       </nav>
 

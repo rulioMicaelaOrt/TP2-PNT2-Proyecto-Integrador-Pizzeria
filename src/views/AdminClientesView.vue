@@ -89,11 +89,6 @@
 <script setup>
 import { onMounted, reactive, ref } from "vue";
 import { useClientes } from "../composables/useClientes";
-import {
-  cambiarEmailCliente,
-  cambiarRolCliente,
-} from "../services/clientesService";
-import { esAdministrador } from "../services/administradoresService";
 import { useAuth } from "../composables/useAuth";
 
 const { usuario } = useAuth();
@@ -105,6 +100,9 @@ const {
   cargarClientes,
   modificarCliente,
   quitarCliente,
+  actualizarEmail,
+  actualizarRol,
+  consultarRol,
 } = useClientes();
 
 const mensaje = ref("");
@@ -133,7 +131,7 @@ async function editarCliente(cliente) {
 
     emailOriginal.value = cliente.email;
 
-    formulario.esAdministrador = await esAdministrador(cliente.id);
+    formulario.esAdministrador = await consultarRol(cliente.id);
     rolOriginal.value = formulario.esAdministrador;
 
     mostrarFormulario.value = true;
@@ -167,7 +165,7 @@ async function guardarCliente() {
       formulario.email.trim().toLowerCase() !==
       emailOriginal.value.trim().toLowerCase()
     ) {
-      await cambiarEmailCliente(id, formulario.email);
+      await actualizarEmail(id, formulario.email);
 
       emailOriginal.value = formulario.email;
     }
@@ -183,7 +181,7 @@ async function guardarCliente() {
 
     if (formulario.esAdministrador !== rolOriginal.value) {
       try {
-        await cambiarRolCliente(id, formulario.esAdministrador);
+        await actualizarRol(id, formulario.esAdministrador);
       } catch (e) {
         await cargarClientes();
 

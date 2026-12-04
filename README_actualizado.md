@@ -372,7 +372,7 @@ administrador.
 ------------------------------------------------------------------------
 
 ## 📁 Estructura del proyecto
-
+```
 pizzeria-inicial/
 ├── .github/
 │   └── workflows/
@@ -435,7 +435,7 @@ pizzeria-inicial/
 ├── package-lock.json
 ├── README.md
 └── vite.config.js
-
+```
 ------------------------------------------------------------------------
 
 ## 🚀 Instalación y ejecución local

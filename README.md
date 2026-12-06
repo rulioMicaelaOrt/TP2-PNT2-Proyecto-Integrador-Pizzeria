@@ -372,7 +372,7 @@ administrador.
 ------------------------------------------------------------------------
 
 ## 📁 Estructura del proyecto
-```
+```text
 pizzeria-inicial/
 ├── .github/
 │   └── workflows/
